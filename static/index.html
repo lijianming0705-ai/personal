@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5000 Days — 人生项目与精力超级导师</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233E6AE1'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23FFFFFF' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#mainContent" data-i18n="app.skipToMain">跳至主内容</a>
+
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">5K</span>
+        <span class="brand-wordmark" data-i18n="app.wordmark">5000 DAYS</span>
+      </div>
+
+      <div class="header-telemetry">
+        <button
+          type="button"
+          id="countdownPill"
+          class="telemetry-pill"
+          data-i18n-aria-label="header.countdownAria"
+          aria-label="5000天人生倒计时设置"
+        >
+          <span class="pill-kicker" data-i18n="header.countdownLabel">5000天余量</span>
+          <span class="pill-value" id="countdownPillValue">5,000 天 · 0%</span>
+        </button>
+
+        <button
+          type="button"
+          id="energyPill"
+          class="telemetry-pill"
+          data-i18n-aria-label="header.energyAria"
+          aria-label="每日精力打卡"
+        >
+          <span class="pill-kicker" data-i18n="header.energyLabel">精力</span>
+          <span class="pill-value" id="energyPillValue">--/100</span>
+        </button>
+
+        <div class="telemetry-pill static-pill" id="focusPill">
+          <span class="pill-kicker" data-i18n="header.focusLabel">聚焦槽位</span>
+          <span class="pill-value" id="focusPillValue">0 / 3</span>
+        </div>
+
+        <button
+          type="button"
+          id="enginePill"
+          class="telemetry-pill"
+          data-i18n-aria-label="header.engineAria"
+          aria-label="AI 引擎与模型设置"
+        >
+          <span class="pill-dot" id="engineStatusDot" aria-hidden="true"></span>
+          <span class="pill-value" id="enginePillValue">agy · gemini-4-neon-high</span>
+        </button>
+
+        <button
+          type="button"
+          id="langBtn"
+          class="btn btn-secondary btn-sm"
+          data-i18n="header.langSwitch"
+          data-i18n-aria-label="header.langSwitchAria"
+          aria-label="切换为英文界面"
+        >EN</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="project-nav" data-i18n-aria-label="nav.projectsAria" aria-label="人生项目切换">
+    <div class="project-nav-inner">
+      <div class="project-strip" id="projectStrip"></div>
+      <div class="project-nav-actions">
+        <button type="button" id="energyCheckinBtn" class="btn btn-secondary btn-sm" data-i18n="project.energyCheckinBtn">精力打卡</button>
+        <button type="button" id="newProjectBtn" class="btn btn-primary btn-sm" data-i18n="project.newBtn">+ 新建人生项目</button>
+      </div>
+    </div>
+  </nav>
+
+  <main id="mainContent" class="main-shell">
+    <!-- Empty state when no projects exist -->
+    <section id="emptyState" class="card empty-state" hidden>
+      <h1 data-i18n="project.emptyTitle">开启你的第一个聚焦项目</h1>
+      <p id="emptyStateDesc" data-i18n="project.emptyBody">遵循 Kevin Kelly 5000天目标收缩原则：同时最多推进 3 个高价值项目，避免注意力碎片化。</p>
+      <button type="button" id="emptyNewProjectBtn" class="btn btn-primary" data-i18n="project.newBtn">+ 新建人生项目</button>
+    </section>
+
+    <!-- Active Project Workbench -->
+    <div id="workbenchShell" class="workbench-shell">
+      <section class="project-hero card">
+        <div class="project-hero-top">
+          <div class="project-hero-main">
+            <div class="project-badges" id="projectBadges"></div>
+            <h1 id="projectTitle" class="project-title">5000 Days Workbench</h1>
+            <p id="projectVision" class="project-vision"></p>
+            <p id="projectNotDo" class="project-not-do" hidden></p>
+          </div>
+          <div class="project-hero-actions">
+            <button type="button" id="editProjectBtn" class="btn btn-secondary btn-sm" data-i18n="project.editBtn">编辑项目</button>
+            <button type="button" id="toggleProjectStatusBtn" class="btn btn-secondary btn-sm" data-i18n="project.pauseBtn">暂停</button>
+            <button type="button" id="deleteProjectBtn" class="btn btn-danger btn-sm" data-i18n="project.deleteBtn">删除项目</button>
+          </div>
+        </div>
+
+        <div class="stepper-wrap" data-i18n-aria-label="stepper.aria" aria-label="六阶段生命周期进度">
+          <ol class="stage-stepper" id="stageStepper"></ol>
+          <div class="stepper-actions">
+            <button type="button" id="advanceStageBtn" class="btn btn-primary btn-sm" data-i18n="stepper.advanceBtn">推进至下一阶段</button>
+          </div>
+        </div>
+
+        <div id="stageGateAlert" class="gate-alert" role="alert" hidden>
+          <div class="gate-alert-head">
+            <strong data-i18n="stepper.gateBlockedTitle">阶段门控未满足（需完成关键证据）</strong>
+            <button type="button" id="dismissGateAlertBtn" class="btn btn-secondary btn-xs" data-i18n="dialog.close">关闭</button>
+          </div>
+          <p data-i18n="stepper.gateBlockedDesc">以下关键门控项尚未勾选或缺少客观证据备注：</p>
+          <ul id="stageGateMissingList" class="gate-missing-list"></ul>
+          <div class="gate-alert-actions">
+            <button type="button" id="forceAdvanceBtn" class="btn btn-danger btn-sm" data-i18n="stepper.forceAdvanceBtn">强制推进（跳过门控）</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Accessible Single-Row Tabs + hidden="until-found" Panels -->
+      <section class="workbench-tabs">
+        <div class="tablist-scroller">
+          <div
+            id="workbenchTablist"
+            class="tablist"
+            role="tablist"
+            data-i18n-aria-label="tabs.aria"
+            aria-label="项目工作台功能区"
+          >
+            <button type="button" role="tab" id="tab-checklist" class="tab-btn" aria-selected="true" tabindex="0" data-tab="checklist" data-i18n="tab.checklist">自检清单</button>
+            <button type="button" role="tab" id="tab-mentor" class="tab-btn" aria-selected="false" tabindex="-1" data-tab="mentor" data-i18n="tab.mentor">超级导师问答</button>
+            <button type="button" role="tab" id="tab-docs" class="tab-btn" aria-selected="false" tabindex="-1" data-tab="docs" data-i18n="tab.docs">阶段文档与全局 RAG</button>
+            <button type="button" role="tab" id="tab-workflow" class="tab-btn" aria-selected="false" tabindex="-1" data-tab="workflow" data-i18n="tab.workflow">关键路径工作流</button>
+            <button type="button" role="tab" id="tab-riskDecision" class="tab-btn" aria-selected="false" tabindex="-1" data-tab="riskDecision" data-i18n="tab.riskDecision">风险预警与项目决策</button>
+          </div>
+        </div>
+
+        <div class="tabpanels-stack" id="tabpanelsStack">
+          <!-- Tab 1: Checklist & Blindspots -->
+          <div id="panel-checklist" role="tabpanel" aria-labelledby="tab-checklist" tabindex="0">
+            <div class="tabpanel-body">
+              <div class="section-head">
+                <div>
+                  <h2 id="checklistHeading" class="section-title">阶段自检清单与认知盲区拦截</h2>
+                  <p class="section-subtitle" data-i18n="checklist.subtitle">Read-Do 用于行动前门控，Do-Confirm 用于交付后复核；关键阻断项必须填写客观证据。</p>
+                </div>
+                <div class="section-meta-group">
+                  <label class="sr-only" for="checklistStageFilter" data-i18n="checklist.filterStage">筛选阶段</label>
+                  <select id="checklistStageFilter" class="select-input"></select>
+                  <span id="checklistReadinessBadge" class="status-badge status-neutral">0%</span>
+                </div>
+              </div>
+
+              <div id="checklistItems" class="checklist-list"></div>
+
+              <form id="addChecklistForm" class="card-subtle form-grid" novalidate>
+                <h3 class="sub-heading" data-i18n="checklist.addTitle">追加自定义阶段检查项</h3>
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="chkNewTitle" data-i18n="checklist.addFieldTitle">检查项标题</label>
+                    <span class="field-hint" id="chkNewTitle-hint" data-i18n="checklist.addFieldTitleHint">例如：完成 3 位真实用户 Mom Test 过去行为访谈</span>
+                    <input id="chkNewTitle" type="text" required aria-invalid="false" aria-describedby="chkNewTitle-hint" data-error="chkNewTitle-error">
+                    <span class="field-error" id="chkNewTitle-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+                  </div>
+                  <div class="form-row-2">
+                    <div class="field">
+                      <label for="chkNewType" data-i18n="checklist.addFieldType">检查类型</label>
+                      <select id="chkNewType" class="select-input" aria-invalid="false">
+                        <option value="Read-Do">Read-Do</option>
+                        <option value="Do-Confirm">Do-Confirm</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="chkNewSeverity" data-i18n="checklist.addFieldSeverity">门控级别</label>
+                      <select id="chkNewSeverity" class="select-input" aria-invalid="false">
+                        <option value="WARNING">WARNING</option>
+                        <option value="BLOCKING">BLOCKING</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="chkNewTrap" data-i18n="checklist.addFieldTrap">防止的认知盲区</label>
+                    <input id="chkNewTrap" type="text" aria-invalid="false">
+                  </div>
+                  <div class="field">
+                    <label for="chkNewEvidence" data-i18n="checklist.addFieldEvidence">所需证据说明</label>
+                    <input id="chkNewEvidence" type="text" aria-invalid="false">
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-secondary btn-sm" data-i18n="checklist.addSubmit">添加检查项</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Tab 2: Super Mentor Q&A -->
+          <div id="panel-mentor" role="tabpanel" aria-labelledby="tab-mentor" hidden="until-found">
+            <div class="tabpanel-body">
+              <div class="section-head">
+                <div>
+                  <h2 class="section-title" data-i18n="mentor.title">全生命周期 Super Mentor 对话</h2>
+                  <p class="section-subtitle" data-i18n="mentor.guardrailNote">非代劳护栏生效中：AI 导师只做 ZPD 三层脚手架引导、盲区纠偏与历史引证，绝不代写实现代码。</p>
+                </div>
+              </div>
+
+              <form id="mentorAskForm" class="card-subtle mentor-composer" novalidate>
+                <div class="form-row-mentor">
+                  <div class="field">
+                    <label for="mentorStageSelect" data-i18n="mentor.stageSelect">提问阶段</label>
+                    <select id="mentorStageSelect" class="select-input" aria-invalid="false"></select>
+                  </div>
+                  <div class="field">
+                    <label for="mentorQuestion" data-i18n="mentor.questionLabel">向超级导师提问（自动检索全局文档与历史 Q&A）</label>
+                    <span class="field-hint" id="mentorQuestion-hint" data-i18n="mentor.questionHint">描述你当前卡点、假设、指标矛盾或精力困境；所有问答将自动留档并写入全局 RAG。</span>
+                    <textarea
+                      id="mentorQuestion"
+                      rows="3"
+                      required
+                      aria-invalid="false"
+                      aria-describedby="mentorQuestion-hint"
+                      data-error="mentorQuestion-error"
+                      data-i18n-placeholder="mentor.questionPlaceholder"
+                      placeholder="例如：我在 Stage 2 担心过早优化技术细节，同时本周精力评分低于 60，该如何收敛范围？"
+                    ></textarea>
+                    <span class="field-error" id="mentorQuestion-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+                  </div>
+                </div>
+
+                <div class="prompt-chips">
+                  <button type="button" class="chip-btn mentor-chip" data-i18n="mentor.chip1">当前阶段最容易忽视的致命盲区是什么？</button>
+                  <button type="button" class="chip-btn mentor-chip" data-i18n="mentor.chip2">结合我最近的精力与关键路径，什么应该砍掉？</button>
+                  <button type="button" class="chip-btn mentor-chip" data-i18n="mentor.chip3">请用 Steelmanning 反驳我当前的核心假设</button>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" id="mentorAskBtn" class="btn btn-primary" data-i18n="mentor.askBtn">发送诊断提问</button>
+                </div>
+              </form>
+
+              <section id="mentorStreamBox" class="card-subtle mentor-stream" aria-live="polite" hidden>
+                <div class="stream-header">
+                  <h3 class="sub-heading" data-i18n="mentor.streamHeading">实时导师诊断流</h3>
+                  <span id="mentorStreamMeta" class="meta-pill"></span>
+                </div>
+                <div id="mentorCitationsBox" class="citations-strip" hidden></div>
+                <details id="mentorThinkingDetails" class="thinking-box" hidden>
+                  <summary data-i18n="mentor.thinkingToggle">查看思维链推演</summary>
+                  <pre id="mentorThinkingText" class="thinking-pre"></pre>
+                </details>
+                <div id="mentorAnswerText" class="mentor-answer-body"></div>
+              </section>
+
+              <section class="archive-section">
+                <div class="section-head">
+                  <h3 class="sub-heading" data-i18n="mentor.archiveTitle">阶段 Q&A 留档库</h3>
+                  <input
+                    type="search"
+                    id="qaFilterInput"
+                    class="search-input-sm"
+                    aria-invalid="false"
+                    data-i18n-placeholder="mentor.archiveSearchPlaceholder"
+                    placeholder="过滤历史问答..."
+                  >
+                </div>
+                <div id="qaArchiveList" class="archive-list"></div>
+              </section>
+            </div>
+          </div>
+
+          <!-- Tab 3: Stage Docs & Global Hybrid RAG -->
+          <div id="panel-docs" role="tabpanel" aria-labelledby="tab-docs" hidden="until-found">
+            <div class="tabpanel-body">
+              <div class="section-head">
+                <div>
+                  <h2 class="section-title" data-i18n="docs.title">阶段文档管理与全局 Hybrid RAG</h2>
+                </div>
+                <div class="section-actions">
+                  <button type="button" id="syncDocsBtn" class="btn btn-secondary btn-sm" data-i18n="docs.syncBtn">同步 docs/ 理论库</button>
+                  <button type="button" id="newDocBtn" class="btn btn-primary btn-sm" data-i18n="docs.newDocBtn">+ 新建阶段文档</button>
+                </div>
+              </div>
+
+              <search class="card-subtle rag-search-box">
+                <h3 class="sub-heading" data-i18n="docs.ragSearchTitle">全局 Hybrid RAG 检索引擎</h3>
+                <form id="ragSearchForm" class="rag-search-form" novalidate>
+                  <div class="field rag-query-field">
+                    <label for="ragQueryInput" data-i18n="docs.ragSearchLabel">检索全库文档、Q&A 留档与项目决策（支持中英文与行号溯源）</label>
+                    <span class="field-hint" id="ragQueryInput-hint" data-i18n="docs.ragSearchHint">输入关键词如：精力管理、关键路径、5000天、止损、Type 1</span>
+                    <div class="rag-input-row">
+                      <input
+                        id="ragQueryInput"
+                        type="search"
+                        required
+                        aria-invalid="false"
+                        aria-describedby="ragQueryInput-hint"
+                        data-error="ragQueryInput-error"
+                        data-i18n-placeholder="docs.ragSearchPlaceholder"
+                        placeholder="输入关键词检索全库知识..."
+                      >
+                      <select id="ragScopeSelect" class="select-input" aria-invalid="false">
+                        <option value="all" data-i18n="docs.ragScopeAll">全部项目与理论库</option>
+                        <option value="project" data-i18n="docs.ragScopeProject">仅当前项目</option>
+                      </select>
+                      <button type="submit" id="ragSearchBtn" class="btn btn-primary btn-sm" data-i18n="docs.ragSearchBtn">检索知识库</button>
+                    </div>
+                    <span class="field-error" id="ragQueryInput-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+                  </div>
+                </form>
+                <div id="ragResultsList" class="rag-results-list"></div>
+              </search>
+
+              <section class="docs-list-section">
+                <div class="section-head">
+                  <h3 class="sub-heading" data-i18n="docs.listTitle">当前项目与全局文档列表</h3>
+                  <select id="docStageFilter" class="select-input" aria-invalid="false">
+                    <option value="" data-i18n="docs.stageFilterAll">全部阶段</option>
+                    <option value="0" data-i18n="docs.stageGlobal">全局理论库 (Stage 0)</option>
+                    <option value="1">Stage 1</option>
+                    <option value="2">Stage 2</option>
+                    <option value="3">Stage 3</option>
+                    <option value="4">Stage 4</option>
+                    <option value="5">Stage 5</option>
+                    <option value="6">Stage 6</option>
+                  </select>
+                </div>
+                <div id="documentsList" class="docs-grid"></div>
+              </section>
+            </div>
+          </div>
+
+          <!-- Tab 4: Workflow & Critical Path -->
+          <div id="panel-workflow" role="tabpanel" aria-labelledby="tab-workflow" hidden="until-found">
+            <div class="tabpanel-body" id="workflowRoot">
+              <div class="section-head">
+                <div>
+                  <h2 class="section-title" data-i18n="workflow.title">关键路径工作流（CPM + PERT + CCPM 缓冲 + 精力耦合）</h2>
+                </div>
+                <div class="section-actions">
+                  <div class="segmented-toggle" role="group" aria-label="Workflow view mode">
+                    <button type="button" id="wfViewDagBtn" class="btn btn-secondary btn-sm is-active" data-i18n="workflow.viewDag">DAG 拓扑图</button>
+                    <button type="button" id="wfViewTableBtn" class="btn btn-secondary btn-sm" data-i18n="workflow.viewTable">CPM 数据表</button>
+                  </div>
+                  <button type="button" id="addWorkflowNodeBtn" class="btn btn-primary btn-sm" data-i18n="workflow.addNodeBtn">+ 添加工作流节点</button>
+                </div>
+              </div>
+
+              <div class="workflow-metrics"></div>
+
+              <div class="workflow-dag-grid">
+                <div class="workflow-canvas">
+                  <svg class="workflow-edges" aria-hidden="true"></svg>
+                  <div class="workflow-edge-labels" aria-hidden="true"></div>
+                  <div class="workflow-columns"></div>
+                </div>
+                <aside class="workflow-inspector" aria-live="polite"></aside>
+              </div>
+
+              <div class="workflow-table-wrap" hidden>
+                <div class="table-scroll">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th scope="col" data-i18n="workflow.tableNode">任务节点</th>
+                        <th scope="col" data-i18n="workflow.tableStage">阶段</th>
+                        <th scope="col" data-i18n="workflow.tablePert">PERT (O/M/P · RCF)</th>
+                        <th scope="col" data-i18n="workflow.tableDates">ES / EF / LS / LF</th>
+                        <th scope="col" data-i18n="workflow.tableSlack">松弛度 Slack</th>
+                        <th scope="col" data-i18n="workflow.tableEnergy">负荷 / 峰值块</th>
+                        <th scope="col" data-i18n="workflow.tableStatus">状态</th>
+                      </tr>
+                    </thead>
+                    <tbody id="workflowTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 5: Risk Warnings & Decision Fusion -->
+          <div id="panel-riskDecision" role="tabpanel" aria-labelledby="tab-riskDecision" hidden="until-found">
+            <div class="tabpanel-body">
+              <section id="riskSection" class="risk-section">
+                <div class="section-head">
+                  <h2 class="section-title" data-i18n="risk.title">多源循证风险预警雷达</h2>
+                  <button type="button" id="scanRisksBtn" class="btn btn-secondary btn-sm" data-i18n="risk.scanBtn">立即扫描 5 源风险</button>
+                </div>
+                <div id="riskList" class="risk-grid"></div>
+              </section>
+
+              <section id="decisionSection" class="decision-section">
+                <div class="section-head">
+                  <h2 class="section-title" data-i18n="decision.title">项目决策融合工作台（Decision Matrix + Type 1/2 门控）</h2>
+                </div>
+
+                <form id="decisionForm" class="card-subtle form-grid" novalidate>
+                  <div class="form-row-2">
+                    <div class="field">
+                      <label for="decisionPriorInput" data-i18n="decision.priorLabel">先验假设 (Cognitive Forcing Function)</label>
+                      <span class="field-hint" id="decisionPriorInput-hint" data-i18n="decision.priorHint">在运行 AI 决策前先写下你的直觉倾向，防止锚定与事后诸葛亮偏差。</span>
+                      <textarea id="decisionPriorInput" rows="2" aria-invalid="false" aria-describedby="decisionPriorInput-hint" data-i18n-placeholder="decision.priorPlaceholder" placeholder="我目前倾向于先做最小验证原型，因为……"></textarea>
+                    </div>
+                    <div class="field">
+                      <label for="decisionPromptInput" data-i18n="decision.promptLabel">决策问题与备选方案上下文</label>
+                      <span class="field-hint" id="decisionPromptInput-hint" data-i18n="decision.promptHint">描述你面临的关键抉择、时间约束与选项，系统将自动注入精力遥测、关键路径与 RAG 证据。</span>
+                      <textarea id="decisionPromptInput" rows="2" required aria-invalid="false" aria-describedby="decisionPromptInput-hint" data-error="decisionPromptInput-error" data-i18n-placeholder="decision.promptPlaceholder" placeholder="例如：当前应全速推进 MVP 上线，还是先暂停次要模块完成 Stage 2 痛点验证？"></textarea>
+                      <span class="field-error" id="decisionPromptInput-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+                    </div>
+                  </div>
+                  <div class="form-row-2">
+                    <div class="field">
+                      <label for="decisionPreMortemInput" data-i18n="decision.premortemLabel">事前验尸假设失败原因 (Pre-Mortem，每行一条)</label>
+                      <textarea id="decisionPreMortemInput" rows="2" aria-invalid="false" data-i18n-placeholder="decision.premortemPlaceholder" placeholder="连续两周睡眠低于6小时导致判断失误"></textarea>
+                    </div>
+                    <div class="field">
+                      <label for="decisionStopLossInput" data-i18n="decision.stoplossLabel">杠铃止损门控条件 (Stop-Loss Gates，每行一条)</label>
+                      <textarea id="decisionStopLossInput" rows="2" aria-invalid="false" data-i18n-placeholder="decision.stoplossPlaceholder" placeholder="7天内未获得3个付费承诺则立刻止损"></textarea>
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button type="submit" id="runDecisionBtn" class="btn btn-primary" data-i18n="decision.runBtn">启动四层决策推演</button>
+                  </div>
+                </form>
+
+                <div id="decisionStageTracker" class="decision-stage-tracker" aria-live="polite" hidden></div>
+
+                <!-- 4-Tier Interactive Decision-Chain DAG -->
+                <section class="chain-viz-section" id="chainVizSection" hidden>
+                  <div class="section-head">
+                    <div>
+                      <h3 class="sub-heading" data-i18n="chain.sectionTitle">四层决策推理链 DAG</h3>
+                      <p class="section-subtitle" data-i18n="chain.sectionSubtitle">点击任意节点查看权重矩阵、安全否决标记、ROI 指标与行动计划</p>
+                    </div>
+                    <div id="decisionGateBadges" class="gate-flags-row"></div>
+                  </div>
+                  <div class="chain-viz-grid">
+                    <div class="chain-canvas">
+                      <svg class="chain-edges" aria-hidden="true"></svg>
+                      <div class="chain-edge-labels" aria-hidden="true"></div>
+                      <div class="chain-tiers"></div>
+                    </div>
+                    <aside class="chain-inspector" aria-live="polite"></aside>
+                  </div>
+                </section>
+
+                <section id="decisionOutcomeBox" class="card-subtle decision-outcome" hidden></section>
+
+                <section class="decision-history-section">
+                  <h3 class="sub-heading" data-i18n="decision.historyTitle">历史决策档案（点击恢复四层 DAG）</h3>
+                  <div id="decisionHistoryList" class="decision-history-list"></div>
+                </section>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Native <dialog> Modals (opened with showModal(), NO role="dialog" or aria-modal) -->
+  <dialog id="profileModal" class="app-dialog" closedby="any" aria-labelledby="profileModalTitle">
+    <div class="dialog-header">
+      <h1 id="profileModalTitle" class="dialog-title" data-i18n="profileModal.title">5000天人生地平线设置</h1>
+      <button type="button" class="dialog-close" data-dialog-close data-i18n-aria-label="dialog.close" aria-label="关闭">×</button>
+    </div>
+    <form id="profileForm" class="dialog-body form-grid" novalidate>
+      <div class="form-row-2">
+        <div class="field">
+          <label for="profDisplayName" data-i18n="profileModal.displayName">称呼</label>
+          <input id="profDisplayName" type="text" required aria-invalid="false" data-error="profDisplayName-error">
+          <span class="field-error" id="profDisplayName-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+        <div class="field">
+          <label for="profHorizonTitle" data-i18n="profileModal.horizonTitle">人生地平线主题</label>
+          <input id="profHorizonTitle" type="text" required aria-invalid="false" data-error="profHorizonTitle-error">
+          <span class="field-error" id="profHorizonTitle-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="field">
+          <label for="profStartDate" data-i18n="profileModal.startDate">5000天起始日期</label>
+          <input id="profStartDate" type="date" required aria-invalid="false" data-error="profStartDate-error">
+          <span class="field-error" id="profStartDate-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+        <div class="field">
+          <label for="profHorizonDays" data-i18n="profileModal.horizonDays">总天数基数</label>
+          <span class="field-hint" id="profHorizonDays-hint" data-i18n="profileModal.horizonDaysHint">Kevin Kelly 经典基数为 5000 天（约 13.7 年）</span>
+          <input id="profHorizonDays" type="number" min="100" max="20000" step="1" required aria-invalid="false" aria-describedby="profHorizonDays-hint" data-error="profHorizonDays-error">
+          <span class="field-error" id="profHorizonDays-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="field">
+          <label for="profDeepWork" data-i18n="profileModal.deepWorkHours">每日深度工作预算（小时）</label>
+          <span class="field-hint" id="profDeepWork-hint" data-i18n="profileModal.deepWorkHoursHint">建议 2.0 ~ 6.0 小时（受 BRAC 90分钟节律限制）</span>
+          <input id="profDeepWork" type="number" min="0.5" max="12" step="0.5" required aria-invalid="false" aria-describedby="profDeepWork-hint" data-error="profDeepWork-error">
+          <span class="field-error" id="profDeepWork-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+        <div class="field">
+          <label for="profMaxProjects" data-i18n="profileModal.maxProjects">最大同时激活项目数</label>
+          <span class="field-hint" id="profMaxProjects-hint" data-i18n="profileModal.maxProjectsHint">建议不超过 3 个以防注意力碎片化</span>
+          <input id="profMaxProjects" type="number" min="1" max="10" step="1" required aria-invalid="false" aria-describedby="profMaxProjects-hint" data-error="profMaxProjects-error">
+          <span class="field-error" id="profMaxProjects-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-secondary" data-dialog-close data-i18n="dialog.cancel">取消</button>
+        <button type="submit" class="btn btn-primary" data-i18n="dialog.save">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="energyModal" class="app-dialog" closedby="any" aria-labelledby="energyModalTitle">
+    <div class="dialog-header">
+      <h1 id="energyModalTitle" class="dialog-title" data-i18n="energyModal.title">每日精力与认知负荷打卡</h1>
+      <button type="button" class="dialog-close" data-dialog-close data-i18n-aria-label="dialog.close" aria-label="关闭">×</button>
+    </div>
+    <form id="energyForm" class="dialog-body form-grid" novalidate>
+      <div class="form-row-3">
+        <div class="field">
+          <label for="engPhysical" data-i18n="energyModal.physical">体能充沛度 (1-10)</label>
+          <input id="engPhysical" type="number" min="1" max="10" step="1" value="7" required aria-invalid="false" data-error="engPhysical-error" autofocus>
+          <span class="field-error" id="engPhysical-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+        <div class="field">
+          <label for="engFocus" data-i18n="energyModal.focus">心智专注度 (1-10)</label>
+          <input id="engFocus" type="number" min="1" max="10" step="1" value="7" required aria-invalid="false" data-error="engFocus-error">
+          <span class="field-error" id="engFocus-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+        <div class="field">
+          <label for="engCalm" data-i18n="energyModal.calm">情绪平稳度 (1-10)</label>
+          <input id="engCalm" type="number" min="1" max="10" step="1" value="7" required aria-invalid="false" data-error="engCalm-error">
+          <span class="field-error" id="engCalm-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+      </div>
+      <div class="form-row-3">
+        <div class="field">
+          <label for="engSleep" data-i18n="energyModal.sleep">昨夜睡眠时长 (小时)</label>
+          <span class="field-hint" id="engSleep-hint" data-i18n="energyModal.sleepHint">请输入 0 到 24 之间的数值，例如 7.5</span>
+          <input id="engSleep" type="number" min="0" max="24" step="0.5" value="7.5" required aria-invalid="false" aria-describedby="engSleep-hint" data-error="engSleep-error">
+          <span class="field-error" id="engSleep-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+        <div class="field">
+          <label for="engLoad" data-i18n="energyModal.load">当前认知负荷 (1-10)</label>
+          <input id="engLoad" type="number" min="1" max="10" step="1" value="5" required aria-invalid="false" data-error="engLoad-error">
+          <span class="field-error" id="engLoad-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+        <div class="field">
+          <label for="engDeepWork" data-i18n="energyModal.deepWork">今日已投入深度工作 (小时)</label>
+          <input id="engDeepWork" type="number" min="0" max="16" step="0.5" value="2.0" required aria-invalid="false" data-error="engDeepWork-error">
+          <span class="field-error" id="engDeepWork-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="field">
+          <label for="engMood" data-i18n="energyModal.mood">状态标签</label>
+          <select id="engMood" class="select-input" aria-invalid="false">
+            <option value="steady">steady</option>
+            <option value="peak">peak</option>
+            <option value="tired">tired</option>
+            <option value="anxious">anxious</option>
+            <option value="recovering">recovering</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="engNotes" data-i18n="energyModal.notes">精力信号备注</label>
+          <input id="engNotes" type="text" aria-invalid="false">
+        </div>
+      </div>
+      <div class="energy-recent-wrap">
+        <h2 class="sub-heading" data-i18n="energyModal.recentTitle">近期精力趋势</h2>
+        <div id="energyRecentList" class="energy-recent-list"></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-secondary" data-dialog-close data-i18n="dialog.cancel">取消</button>
+        <button type="submit" class="btn btn-primary" data-i18n="dialog.save">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="projectModal" class="app-dialog" closedby="any" aria-labelledby="projectModalTitle">
+    <div class="dialog-header">
+      <h1 id="projectModalTitle" class="dialog-title" data-i18n="projectModal.titleNew">新建聚焦人生项目</h1>
+      <button type="button" class="dialog-close" data-dialog-close data-i18n-aria-label="dialog.close" aria-label="关闭">×</button>
+    </div>
+    <form id="projectForm" class="dialog-body form-grid" novalidate>
+      <input type="hidden" id="prjEditId">
+      <div class="field">
+        <label for="prjTitle" data-i18n="projectModal.name">项目名称</label>
+        <span class="field-hint" id="prjTitle-hint" data-i18n="projectModal.nameHint">简明定义你想在5000天周期内拿下的核心成果</span>
+        <input id="prjTitle" type="text" required aria-invalid="false" aria-describedby="prjTitle-hint" data-error="prjTitle-error" autofocus>
+        <span class="field-error" id="prjTitle-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+      </div>
+      <div class="field">
+        <label for="prjVision" data-i18n="projectModal.vision">北极星愿景 (North Star Vision)</label>
+        <span class="field-hint" id="prjVision-hint" data-i18n="projectModal.visionHint">描述项目成功时可被客观观测的结果</span>
+        <textarea id="prjVision" rows="2" required aria-invalid="false" aria-describedby="prjVision-hint" data-error="prjVision-error"></textarea>
+        <span class="field-error" id="prjVision-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+      </div>
+      <div class="field">
+        <label for="prjNotDo" data-i18n="projectModal.notDo">明确不做清单 (NOT-DO Contraction List)</label>
+        <span class="field-hint" id="prjNotDo-hint" data-i18n="projectModal.notDoHint">主动收缩边界，写下本项目明确拒绝的诱惑或功能</span>
+        <textarea id="prjNotDo" rows="2" aria-invalid="false" aria-describedby="prjNotDo-hint"></textarea>
+      </div>
+      <div class="form-row-2">
+        <div class="field">
+          <label for="prjTargetDays" data-i18n="projectModal.targetDays">目标周期（天）</label>
+          <input id="prjTargetDays" type="number" min="1" max="5000" step="1" value="90" required aria-invalid="false" data-error="prjTargetDays-error">
+          <span class="field-error" id="prjTargetDays-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+        <div class="field">
+          <label for="prjEnergyReq" data-i18n="projectModal.energyReq">精力需求等级</label>
+          <select id="prjEnergyReq" class="select-input" aria-invalid="false">
+            <option value="low">low</option>
+            <option value="medium" selected>medium</option>
+            <option value="high">high</option>
+          </select>
+        </div>
+      </div>
+      <label class="checkbox-row" id="prjStarterRow">
+        <input id="prjStarterWorkflow" type="checkbox" checked>
+        <span data-i18n="projectModal.starterWorkflow">自动生成 6 阶段起始关键路径节点</span>
+      </label>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-secondary" data-dialog-close data-i18n="dialog.cancel">取消</button>
+        <button type="submit" class="btn btn-primary" data-i18n="dialog.save">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="docModal" class="app-dialog" closedby="any" aria-labelledby="docModalTitle">
+    <div class="dialog-header">
+      <h1 id="docModalTitle" class="dialog-title" data-i18n="docModal.titleNew">创建或上传阶段文档</h1>
+      <button type="button" class="dialog-close" data-dialog-close data-i18n-aria-label="dialog.close" aria-label="关闭">×</button>
+    </div>
+    <form id="docForm" class="dialog-body form-grid" novalidate>
+      <input type="hidden" id="docEditId">
+      <div class="field">
+        <label for="docTitle" data-i18n="docModal.docTitle">文档标题</label>
+        <input id="docTitle" type="text" required aria-invalid="false" data-error="docTitle-error" autofocus>
+        <span class="field-error" id="docTitle-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+      </div>
+      <div class="form-row-2">
+        <div class="field">
+          <label for="docStageNum" data-i18n="docModal.stageNum">所属阶段</label>
+          <select id="docStageNum" class="select-input" aria-invalid="false">
+            <option value="1">Stage 1</option>
+            <option value="2">Stage 2</option>
+            <option value="3">Stage 3</option>
+            <option value="4">Stage 4</option>
+            <option value="5">Stage 5</option>
+            <option value="6">Stage 6</option>
+            <option value="0">Stage 0 (Global)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="docType" data-i18n="docModal.docType">文档类型</label>
+          <select id="docType" class="select-input" aria-invalid="false">
+            <option value="markdown">markdown</option>
+            <option value="note">note</option>
+            <option value="reflection">reflection</option>
+            <option value="artifact">artifact</option>
+            <option value="research">research</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" id="docUploadField">
+        <label for="docFileInput" data-i18n="docModal.uploadFile">或选择本地文件上传 (.md / .txt / .json / .csv)</label>
+        <input id="docFileInput" type="file" accept=".md,.txt,.json,.csv" aria-invalid="false">
+      </div>
+      <div class="field">
+        <label for="docContent" data-i18n="docModal.content">文档正文 (Markdown)</label>
+        <span class="field-hint" id="docContent-hint" data-i18n="docModal.contentHint">提交后将按行号分块并立即建立中英文 Hybrid RAG 索引</span>
+        <textarea id="docContent" rows="6" aria-invalid="false" aria-describedby="docContent-hint" data-error="docContent-error"></textarea>
+        <span class="field-error" id="docContent-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-secondary" data-dialog-close data-i18n="dialog.cancel">取消</button>
+        <button type="submit" class="btn btn-primary" data-i18n="dialog.save">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="workflowNodeModal" class="app-dialog" closedby="any" aria-labelledby="nodeModalTitle">
+    <div class="dialog-header">
+      <h1 id="nodeModalTitle" class="dialog-title" data-i18n="nodeModal.titleNew">添加工作流任务节点</h1>
+      <button type="button" class="dialog-close" data-dialog-close data-i18n-aria-label="dialog.close" aria-label="关闭">×</button>
+    </div>
+    <form id="workflowNodeForm" class="dialog-body form-grid" novalidate>
+      <input type="hidden" id="wfEditNodeId">
+      <div class="form-row-2">
+        <div class="field">
+          <label for="wfNodeTitle" data-i18n="nodeModal.nodeTitle">任务名称</label>
+          <input id="wfNodeTitle" type="text" required aria-invalid="false" data-error="wfNodeTitle-error" autofocus>
+          <span class="field-error" id="wfNodeTitle-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+        <div class="field">
+          <label for="wfNodeStage" data-i18n="nodeModal.stageNum">所属阶段</label>
+          <select id="wfNodeStage" class="select-input" aria-invalid="false">
+            <option value="1">Stage 1</option>
+            <option value="2">Stage 2</option>
+            <option value="3">Stage 3</option>
+            <option value="4">Stage 4</option>
+            <option value="5">Stage 5</option>
+            <option value="6">Stage 6</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-hint" id="wfPert-hint" data-i18n="nodeModal.pertHint">满足 0 < O <= M <= P，系统自动按 PERT 加权并乘以 RCF 校准</span>
+      </div>
+      <div class="form-row-3">
+        <div class="field">
+          <label for="wfODays" data-i18n="nodeModal.oDays">乐观耗时 O (天)</label>
+          <input id="wfODays" type="number" min="0.5" max="500" step="0.5" value="2" required aria-invalid="false" aria-describedby="wfPert-hint" data-error="wfODays-error">
+          <span class="field-error" id="wfODays-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+        <div class="field">
+          <label for="wfMDays" data-i18n="nodeModal.mDays">最可能耗时 M (天)</label>
+          <input id="wfMDays" type="number" min="0.5" max="500" step="0.5" value="3" required aria-invalid="false" aria-describedby="wfPert-hint" data-error="wfMDays-error">
+          <span class="field-error" id="wfMDays-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+        <div class="field">
+          <label for="wfPDays" data-i18n="nodeModal.pDays">悲观耗时 P (天)</label>
+          <input id="wfPDays" type="number" min="0.5" max="500" step="0.5" value="5" required aria-invalid="false" aria-describedby="wfPert-hint" data-error="wfPDays-error">
+          <span class="field-error" id="wfPDays-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+      </div>
+      <div class="form-row-3">
+        <div class="field">
+          <label for="wfRcf" data-i18n="nodeModal.rcf">RCF 偏差校准系数</label>
+          <input id="wfRcf" type="number" min="0.5" max="5" step="0.05" value="1.35" required aria-invalid="false" data-error="wfRcf-error">
+          <span class="field-error" id="wfRcf-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+        <div class="field">
+          <label for="wfActualDays" data-i18n="nodeModal.actualDays">实际已耗天数 (可选)</label>
+          <input id="wfActualDays" type="number" min="0" max="500" step="0.5" aria-invalid="false">
+        </div>
+        <div class="field">
+          <label for="wfStatus" data-i18n="nodeModal.status">当前状态</label>
+          <select id="wfStatus" class="select-input" aria-invalid="false">
+            <option value="todo">todo</option>
+            <option value="in_progress">in_progress</option>
+            <option value="done">done</option>
+            <option value="blocked">blocked</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row-3">
+        <div class="field">
+          <label for="wfCogLoad" data-i18n="nodeModal.cognitiveLoad">认知负荷</label>
+          <select id="wfCogLoad" class="select-input" aria-invalid="false">
+            <option value="low">low</option>
+            <option value="medium" selected>medium</option>
+            <option value="high">high</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wfPeakBlocks" data-i18n="nodeModal.peakBlocks">所需 90 分钟峰值块数</label>
+          <input id="wfPeakBlocks" type="number" min="1" max="20" step="1" value="2" required aria-invalid="false" data-error="wfPeakBlocks-error">
+          <span class="field-error" id="wfPeakBlocks-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+        <div class="field">
+          <label for="wfEnergyCost" data-i18n="nodeModal.energyCost">精力消耗 (1-10)</label>
+          <input id="wfEnergyCost" type="number" min="1" max="10" step="1" value="5" required aria-invalid="false" data-error="wfEnergyCost-error">
+          <span class="field-error" id="wfEnergyCost-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="wfDepsSelect" data-i18n="nodeModal.deps">前置依赖节点（按住 Ctrl/Cmd 可多选）</label>
+        <select id="wfDepsSelect" class="select-input" multiple size="4" aria-invalid="false"></select>
+      </div>
+      <div id="wfNodeAlert" class="gate-alert" role="alert" hidden></div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-secondary" data-dialog-close data-i18n="dialog.cancel">取消</button>
+        <button type="submit" class="btn btn-primary" data-i18n="dialog.save">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="configModal" class="app-dialog" closedby="any" aria-labelledby="configModalTitle">
+    <div class="dialog-header">
+      <h1 id="configModalTitle" class="dialog-title" data-i18n="configModal.title">AI 导师引擎与模型配置</h1>
+      <button type="button" class="dialog-close" data-dialog-close data-i18n-aria-label="dialog.close" aria-label="关闭">×</button>
+    </div>
+    <form id="configForm" class="dialog-body form-grid" novalidate>
+      <div class="field">
+        <label for="cfgProvider" data-i18n="configModal.provider">推理引擎</label>
+        <select id="cfgProvider" class="select-input" aria-invalid="false">
+          <option value="antigravity_cli">antigravity_cli (agy.EXE)</option>
+          <option value="local_demo">local_demo (Deterministic Fallback)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="cfgModel" data-i18n="configModal.model">默认模型</label>
+        <span class="field-hint" id="cfgModel-hint" data-i18n="configModal.modelHint">支持 neon4 自动归一化至 gemini-4-neon-high</span>
+        <input id="cfgModel" type="text" list="cfgModelSuggestions" value="gemini-4-neon-high" required aria-invalid="false" aria-describedby="cfgModel-hint" data-error="cfgModel-error">
+        <datalist id="cfgModelSuggestions">
+          <option value="gemini-4-neon-high"></option>
+          <option value="gemini-4-neon-xhigh"></option>
+          <option value="gemini-4-neon-medium"></option>
+          <option value="gemini-4-neon-low"></option>
+          <option value="neon4"></option>
+        </datalist>
+        <span class="field-error" id="cfgModel-error"><span class="error-icon" aria-hidden="true">!</span><span class="error-text"></span></span>
+      </div>
+      <label class="checkbox-row">
+        <input id="cfgForceLocal" type="checkbox">
+        <span data-i18n="configModal.forceLocal">强制使用本地确定性导师/决策引擎（离线模式）</span>
+      </label>
+      <div id="cfgStatusSummary" class="card-subtle config-summary"></div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-secondary" data-dialog-close data-i18n="dialog.cancel">取消</button>
+        <button type="submit" class="btn btn-primary" data-i18n="dialog.save">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Persistent Toast Stack (popover="manual" items) -->
+  <div id="toastRegion" class="toast-region" role="region" aria-label="Notifications"></div>
+
+  <!-- Centralized Polite Live Region -->
+  <div id="liveAnnouncer" class="visually-hidden" aria-live="polite"></div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>
